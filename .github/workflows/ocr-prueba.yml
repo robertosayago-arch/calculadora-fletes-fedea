@@ -1,0 +1,23 @@
+name: OCR prueba
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        required: true
+permissions:
+  contents: write
+jobs:
+  ocr:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils tesseract-ocr tesseract-ocr-spa > /dev/null && pip install -q opencv-python-headless
+      - env:
+          URL: ${{ inputs.url }}
+        run: python3 scripts/ocr_prueba.py "$URL"
+      - if: always()
+        run: |
+          cp -r salida /tmp/salida
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q --orphan rev2 && git rm -rq --cached . && git clean -fdqx
+          cp -r /tmp/salida/* . && git add -A && git commit -qm ocr && git push -fq origin HEAD:revision

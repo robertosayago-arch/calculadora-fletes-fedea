@@ -87,7 +87,7 @@ def buscar_candidatos():
 
 # ---------------------------------------------------------------- extracción
 
-RE_PAR = re.compile(r'(?<![\d.,])(\d{1,4})(?:\s*km)?(?:\s+|\s*[|:]\s*)\$?\s*(\d{1,3}(?:[.\s]\d{3})+(?:,\d{1,2})?|\d{4,6},\d{2})(?![\d])', re.I)
+RE_PAR = re.compile(r'(?<![\d.,])(\d\.\d{3}|\d{1,4})(?:\s*km)?(?:\s+|\s*[|:]\s*)\$?\s*(\d{1,3}(?:[.\s]\d{3})+(?:,\d{1,2})?|\d{4,6},\d{2})(?![\d])', re.I)
 
 
 def numero_ar(s):
@@ -99,7 +99,7 @@ def pares_desde_texto(texto):
     pares = {}
     conflictos = 0
     for m in RE_PAR.finditer(texto):
-        km = int(m.group(1))
+        km = int(m.group(1).replace('.', ''))
         v = numero_ar(m.group(2))
         if not (1 <= km <= 3000) or v < 100:
             continue

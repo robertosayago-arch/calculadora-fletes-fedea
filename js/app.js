@@ -8,7 +8,7 @@
     get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* lleno */ } }
   };
-  const COLOR = { corto: '#CE0000', contra: '#245B4E', directo: '#369040', campo: '#245B4E', planta: '#CE0000', destino: '#670000' };
+  const COLOR = { corto: '#CE0000', contra: '#670000', directo: '#CE0000', campo: '#545759', planta: '#CE0000', destino: '#670000' };
 
   // ------------------------------------------------------------------ estado
   const E = {
@@ -299,7 +299,7 @@
       try {
         const j = await api('expandir', { url: r.corto }, true);
         const ex = j.resultado;
-        r = (ex.lat != null) ? { lat: ex.lat, lon: ex.lon } : Ubicacion.desdeUrl(ex.url);
+        r = Ubicacion.desdeExpandido(ex);
         if (!r) throw new Error('El link no trae coordenadas.');
       } catch (e) {
         info.innerHTML = `<span class="aviso--error">No pude abrir el link corto (${esc(e.message)}). Abrilo en Google Maps, tocá el punto y copiá las coordenadas.</span>`;
@@ -308,7 +308,7 @@
     }
     E.origen = Object.assign({ lat: r.lat, lon: r.lon, link: texto.trim(), campoId: null }, extra || {});
     info.hidden = false;
-    info.innerHTML = `<strong>Ubicación:</strong> <span class="mono">${r.lat.toFixed(5)}, ${r.lon.toFixed(5)}</span><br><span id="origenLoc" class="suave">Buscando localidad…</span>`;
+    info.innerHTML = `<strong>Ubicación:</strong> <span class="mono">${r.lat.toFixed(5)}, ${r.lon.toFixed(5)}</span> · <a href="https://www.google.com/maps/search/?api=1&query=${r.lat},${r.lon}" target="_blank" rel="noopener">Ver en Google Maps</a><br><span id="origenLoc" class="suave">Buscando localidad…</span>`;
     const loc = E.origen.localidad || await localidadCercana(r.lat, r.lon);
     E.origen.localidad = loc;
     const el = $('#origenLoc'); if (el) el.textContent = loc ? 'Cerca de ' + loc : 'Sin localidad cercana';
@@ -376,7 +376,7 @@
     if (directo && directo.corto) {
       try {
         const j = await api('expandir', { url: directo.corto }, true);
-        const r = j.resultado.lat != null ? j.resultado : Ubicacion.desdeUrl(j.resultado.url);
+        const r = Ubicacion.desdeExpandido(j.resultado);
         if (!r) throw new Error('sin coordenadas');
         const loc = await localidadCercana(r.lat, r.lon);
         alElegir({ nombre: loc || 'Ubicación', lat: r.lat, lon: r.lon, localidad: loc, link: q }); lista.innerHTML = ''; return;
@@ -739,6 +739,22 @@
         $('#origenTexto').value = t; await leerOrigen(t, { gps: true });
       }, err => toast('No pude obtener la ubicación: ' + (err.code === 1 ? 'no diste permiso' : err.message)), { enableHighAccuracy: true, timeout: 20000 });
     };
+    $('#btnAbrirGmaps').onclick = () => {
+      const box = $('#gmapsBox'); box.hidden = !box.hidden;
+      $('#btnAbrirGmaps').setAttribute('aria-expanded', String(!box.hidden));
+      if (!box.hidden) {
+        if (!$('#gmapsTexto').value) $('#gmapsTexto').value = [$('#campoNombre').value, E.origen && E.origen.localidad].filter(Boolean).join(', ');
+        $('#gmapsTexto').focus();
+      }
+    };
+    const irGmaps = () => {
+      const q = $('#gmapsTexto').value.trim();
+      const url = q ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q + (/argentina/i.test(q) ? '' : ', Argentina'))
+        : (E.origen ? `https://www.google.com/maps/@${E.origen.lat},${E.origen.lon},15z/data=!3m1!1e3` : 'https://www.google.com/maps/@-35.9,-62.6,9z/data=!3m1!1e3');
+      window.open(url, '_blank', 'noopener');
+    };
+    $('#btnGmapsIr').onclick = irGmaps;
+    $('#gmapsTexto').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); irGmaps(); } });
     $('#btnElegirCampo').onclick = () => { $('#modalCampos').hidden = false; pintarModal(); $('#modalBuscar').focus(); };
     $('[data-cerrar]').onclick = () => { $('#modalCampos').hidden = true; };
     $('#modalCampos').onclick = e => { if (e.target.id === 'modalCampos') e.target.hidden = true; };

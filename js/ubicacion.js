@@ -58,7 +58,7 @@
   function desdeTexto(texto) {
     const t = String(texto || '').trim();
     let m;
-    m = t.match(/(\d{1,3})\s*[°º]\s*(\d{1,2})?\s*['’′]?\s*(\d{1,2}(?:[.,]\d+)?)?\s*["”″]?\s*([NS])[\s,;]+(\d{1,3})\s*[°º]\s*(\d{1,2})?\s*['’′]?\s*(\d{1,2}(?:[.,]\d+)?)?\s*["”″]?\s*([EWO])/i);
+    m = t.match(/(\d{1,3})\s*[°º]\s*(\d{1,2})?\s*['’′]?\s*(\d{1,2}(?:[.,]\d+)?)?\s*["”″]?\s*([NS])[\s,;+]+(\d{1,3})\s*[°º]\s*(\d{1,2})?\s*['’′]?\s*(\d{1,2}(?:[.,]\d+)?)?\s*["”″]?\s*([EWO])/i);
     if (m) return par(dmsADecimal(m[1], m[2], m[3], m[4]), dmsADecimal(m[5], m[6], m[7], m[8]), 'coordenadas');
     // decimales con punto, separados por coma, punto y coma o espacio
     m = t.match(/^\(?\s*(-?\d{1,2}\.\d+)\s*[,;\s]\s*(-?\d{1,3}\.\d+)\s*\)?$/);
@@ -67,6 +67,23 @@
     m = t.match(/^\(?\s*(-?\d{1,2},\d+)\s*[;\s]\s*(-?\d{1,3},\d+)\s*\)?$/);
     if (m) return par(m[1].replace(',', '.'), m[2].replace(',', '.'), 'coordenadas');
     return null;
+  }
+
+  /** Caja amplia de Argentina (continental): descarta puntos por defecto de Google (ej. centro de EE.UU.). */
+  function enArgentina(r) {
+    return !!r && r.lat <= -21 && r.lat >= -56 && r.lon <= -53 && r.lon >= -74;
+  }
+
+  /**
+   * Resultado de expandir un link corto: manda la URL final (trae el punto exacto);
+   * las coordenadas sacadas del HTML solo se usan si no hay otra cosa y caen en Argentina.
+   */
+  function desdeExpandido(ex) {
+    if (!ex) return null;
+    const r = desdeUrl(ex.url);
+    if (r) return r;
+    const h = par(ex.lat, ex.lon, 'link');
+    return enArgentina(h) ? h : null;
   }
 
   /**
@@ -84,5 +101,5 @@
     return desdeTexto(t);
   }
 
-  return { interpretar: interpretar, desdeUrl: desdeUrl, desdeTexto: desdeTexto, esLinkCorto: esLinkCorto, extraerUrl: extraerUrl };
+  return { interpretar: interpretar, desdeUrl: desdeUrl, desdeExpandido: desdeExpandido, enArgentina: enArgentina, desdeTexto: desdeTexto, esLinkCorto: esLinkCorto, extraerUrl: extraerUrl };
 });

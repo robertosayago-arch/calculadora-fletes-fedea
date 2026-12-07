@@ -54,3 +54,20 @@ test('textos que no son ubicaciones', () => {
   assert.strictEqual(U.interpretar(''), null);
   assert.strictEqual(U.interpretar('200, 300'), null);
 });
+
+test('link corto expandido: manda la URL final, no el punto por defecto del HTML', () => {
+  const ex = { url: 'https://www.google.com.ar/maps/search/-36.215618,+-63.057998?entry=tts', lat: 37.0625, lon: -95.677068 };
+  const r = U.desdeExpandido(ex);
+  assert.strictEqual(r.lat, -36.215618); assert.strictEqual(r.lon, -63.057998);
+});
+
+test('link corto expandido sin coordenadas en la URL: descarta puntos fuera de Argentina', () => {
+  assert.strictEqual(U.desdeExpandido({ url: 'https://www.google.com/maps', lat: 37.0625, lon: -95.677068 }), null);
+  const r = U.desdeExpandido({ url: 'https://www.google.com/maps', lat: -35.5, lon: -62.1 });
+  assert.strictEqual(r.lat, -35.5);
+});
+
+test('grados/minutos/segundos con decimales (La Madrugada)', () => {
+  const r = U.desdeTexto('36°12\'56.2"S 63°03\'28.8"W');
+  assert.ok(Math.abs(r.lat + 36.215611) < 1e-5 && Math.abs(r.lon + 63.058) < 1e-5, JSON.stringify(r));
+});

@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#CE0000">
+<title>Fletes · Fedea Granos</title>
+<link rel="icon" href="img/icono.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Onest:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-granos" viewBox="0 0 24 24"><path d="M12 2c1.6 1.3 2.4 2.8 2.4 4.5S13.6 9.7 12 11c-1.6-1.3-2.4-2.8-2.4-4.5S10.4 3.3 12 2zm-5.6 6.2c2 .1 3.6.8 4.6 2.2.4.6.7 1.2.8 1.9-2-.1-3.6-.8-4.6-2.2-.4-.6-.7-1.2-.8-1.9zm11.2 0c-.1.7-.4 1.3-.8 1.9-1 1.4-2.6 2.1-4.6 2.2.1-.7.4-1.3.8-1.9 1-1.4 2.6-2.1 4.6-2.2zM6.4 12.7c2 .1 3.6.8 4.6 2.2.4.6.7 1.2.8 1.9-2-.1-3.6-.8-4.6-2.2-.4-.6-.7-1.2-.8-1.9zm11.2 0c-.1.7-.4 1.3-.8 1.9-1 1.4-2.6 2.1-4.6 2.2.1-.7.4-1.3.8-1.9 1-1.4 2.6-2.1 4.6-2.2zM11 17.5h2V22a1 1 0 0 1-2 0v-4.5z"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></symbol>
+    <symbol id="i-gps" viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm9 3h-1.1A8 8 0 0 0 13 4.1V3a1 1 0 0 0-2 0v1.1A8 8 0 0 0 4.1 11H3a1 1 0 0 0 0 2h1.1a8 8 0 0 0 6.9 6.9V21a1 1 0 0 0 2 0v-1.1a8 8 0 0 0 6.9-6.9H21a1 1 0 0 0 0-2zm-9 7a6 6 0 1 1 0-12 6 6 0 0 1 0 12z"/></symbol>
+    <symbol id="i-buscar" viewBox="0 0 24 24"><path d="M10 3a7 7 0 0 1 5.6 11.2l4.6 4.6a1.2 1.2 0 0 1-1.7 1.7l-4.6-4.6A7 7 0 1 1 10 3zm0 2.4a4.6 4.6 0 1 0 0 9.2 4.6 4.6 0 0 0 0-9.2z"/></symbol>
+    <symbol id="i-editar" viewBox="0 0 24 24"><path d="M15.6 3.6a2.1 2.1 0 0 1 3 0l1.8 1.8a2.1 2.1 0 0 1 0 3L9.6 19.2 4 20l.8-5.6L15.6 3.6z"/></symbol>
+    <symbol id="i-borrar" viewBox="0 0 24 24"><path d="M9 3h6a1 1 0 0 1 1 1v1h4a1 1 0 0 1 0 2h-1l-1 13a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 7H4a1 1 0 0 1 0-2h4V4a1 1 0 0 1 1-1z"/></symbol>
+    <symbol id="i-camion" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v2h2.6a2 2 0 0 1 1.6.8l1.4 1.9c.3.4.4.8.4 1.2V16a1 1 0 0 1-1 1h-1a3 3 0 0 1-6 0h-4a3 3 0 0 1-6 0 2 2 0 0 1-2-2V6zm4 10a1.2 1.2 0 1 0 0 2.4A1.2 1.2 0 0 0 7 16zm10 0a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z"/></symbol>
+  </defs>
+</svg>
+
+<header class="encabezado">
+  <div class="unidad">
+    <div class="unidad__texto"><span class="unidad__fedea">Fedea</span><span class="unidad__nombre">Granos</span></div>
+    <div class="unidad__icono" aria-hidden="true"><svg><use href="#i-granos"/></svg></div>
+  </div>
+  <div class="encabezado__titulo">Calculadora de fletes</div>
+</header>
+
+<nav class="pestanas" role="tablist">
+  <button role="tab" data-vista="calcular" class="activa">Calcular</button>
+  <button role="tab" data-vista="campos">Campos</button>
+  <button role="tab" data-vista="datos">Datos</button>
+</nav>
+
+<section class="estado" id="estado">
+  <div class="estado__item">
+    <span class="rotulo">Tarifa en uso</span>
+    <select id="selTarifa" aria-label="Tabla de tarifa"></select>
+    <span class="estado__detalle" id="tarifaDetalle"></span>
+  </div>
+  <div class="estado__item">
+    <span class="rotulo">Dólar BNA divisa comprador</span>
+    <strong class="cifra" id="dolarValor">–</strong>
+    <span class="estado__detalle" id="dolarDetalle"></span>
+  </div>
+</section>
+
+<main>
+<!-- ===================================================== CALCULAR -->
+<section class="vista" id="vista-calcular">
+  <div class="tarjeta">
+    <h2>Origen: el campo</h2>
+    <label for="origenTexto">Pegá la ubicación (link de Google Maps o coordenadas)</label>
+    <div class="fila-input">
+      <input id="origenTexto" type="text" inputmode="url" autocomplete="off" placeholder="https://maps.app.goo.gl/… o -35.99, -62.71">
+      <button class="btn btn--icono" id="btnOrigenLeer" title="Leer ubicación" aria-label="Leer ubicación"><svg><use href="#i-pin"/></svg></button>
+    </div>
+    <div class="botonera">
+      <button class="btn btn--sec" id="btnGps"><svg><use href="#i-gps"/></svg>Usar mi ubicación actual</button>
+      <button class="btn btn--sec" id="btnElegirCampo"><svg><use href="#i-buscar"/></svg>Elegir campo guardado</button>
+    </div>
+    <div id="origenInfo" class="info" hidden></div>
+    <div class="grilla2">
+      <div><label for="campoNombre">Nombre del campo (opcional)</label><input id="campoNombre" type="text" autocomplete="off"></div>
+      <div><label for="campoProductor">Productor (opcional)</label><input id="campoProductor" type="text" autocomplete="off"></div>
+    </div>
+    <div id="campoGuardado" class="aviso" hidden></div>
+  </div>
+
+  <div class="tarjeta">
+    <h2>Destino</h2>
+    <label for="selDestino">Elegí el destino</label>
+    <select id="selDestino"></select>
+    <div id="destinoOtro" hidden>
+      <label for="destinoTexto">Escribí la localidad o pegá la ubicación</label>
+      <div class="fila-input">
+        <input id="destinoTexto" type="text" autocomplete="off" placeholder="Ej.: Necochea, Quequén">
+        <button class="btn btn--icono" id="btnDestinoBuscar" aria-label="Buscar destino"><svg><use href="#i-buscar"/></svg></button>
+      </div>
+      <div id="destinoResultados" class="lista-opciones"></div>
+    </div>
+    <div id="destinoInfo" class="info" hidden></div>
+  </div>
+
+  <div class="tarjeta">
+    <h2>Cálculo</h2>
+    <div class="segmentado" role="radiogroup" aria-label="Tipo de flete">
+      <button data-modo="directo" class="activa" role="radio" aria-checked="true">Flete directo</button>
+      <button data-modo="partido" role="radio" aria-checked="false">Flete partido</button>
+    </div>
+    <label>Descuento sobre tarifa CATAC (%)</label>
+    <div class="chips" id="chipsDescuento">
+      <button data-d="0" class="activa">0 %</button><button data-d="5">5 %</button><button data-d="10">10 %</button><button data-d="15">15 %</button><button data-d="20">20 %</button>
+      <input id="descuento" type="number" inputmode="decimal" step="0.5" min="0" max="100" value="0" aria-label="Descuento en %">
+    </div>
+    <div class="grilla2">
+      <div><label for="ajuste">Ajuste de tarifa (%) <span class="suave">opcional</span></label><input id="ajuste" type="number" inputmode="decimal" step="0.5" placeholder="0"></div>
+      <div><label for="toneladas">Toneladas <span class="suave">opcional</span></label><input id="toneladas" type="number" inputmode="decimal" step="1" min="0" placeholder="Ej.: 30"></div>
+    </div>
+    <button class="btn btn--prim btn--ancho" id="btnCalcular"><svg><use href="#i-camion"/></svg>Calcular flete</button>
+    <div id="calcMsg" class="aviso" hidden></div>
+  </div>
+
+  <div class="tarjeta" id="resultado" hidden>
+    <h2 id="resTitulo">Resultado</h2>
+    <div id="resCuerpo"></div>
+  </div>
+
+  <div class="tarjeta tarjeta--mapa" id="mapaTarjeta" hidden>
+    <div id="mapa"></div>
+    <div class="leyenda" id="leyenda"></div>
+  </div>
+</section>
+
+<!-- ===================================================== CAMPOS -->
+<section class="vista" id="vista-campos" hidden>
+  <div class="tarjeta">
+    <h2>Campos guardados</h2>
+    <div class="cuenta" data-cuenta></div>
+    <div class="fila-input">
+      <input id="buscarCampo" type="search" placeholder="Buscá por campo o productor" autocomplete="off">
+    </div>
+    <div id="listaCampos" class="lista"></div>
+  </div>
+</section>
+
+<!-- ===================================================== DATOS -->
+<section class="vista" id="vista-datos" hidden>
+  <div class="tarjeta">
+    <h2>Tu cuenta</h2>
+    <div class="cuenta" data-cuenta></div>
+  </div>
+
+  <div class="tarjeta">
+    <h2>Plantas</h2>
+    <p class="suave">Para corregir una ubicación, pegá el link de Google Maps de la planta y tocá Guardar.</p>
+    <div id="listaPlantas" class="lista"></div>
+  </div>
+
+  <div class="tarjeta">
+    <h2>Destinos</h2>
+    <div id="listaDestinos" class="lista"></div>
+    <h3>Agregar destino</h3>
+    <label for="nuevoDestNombre">Nombre (puerto o terminal)</label>
+    <input id="nuevoDestNombre" type="text" placeholder="Ej.: Quequén">
+    <label for="nuevoDestUbic">Pegá la ubicación o escribí la localidad</label>
+    <div class="fila-input">
+      <input id="nuevoDestUbic" type="text" placeholder="Link de Maps, coordenadas o localidad">
+      <button class="btn btn--icono" id="btnNuevoDestBuscar" aria-label="Buscar"><svg><use href="#i-buscar"/></svg></button>
+    </div>
+    <div id="nuevoDestRes" class="lista-opciones"></div>
+    <button class="btn btn--prim" id="btnNuevoDest">Agregar destino</button>
+  </div>
+
+  <div class="tarjeta">
+    <h2>Contrafletes</h2>
+    <p class="suave">Valor por tonelada de cada planta a cada destino. Elegí la moneda de cada valor.</p>
+    <div class="tabla-scroll"><table class="tabla" id="tablaContrafletes"></table></div>
+    <button class="btn btn--prim" id="btnGuardarContra">Guardar contrafletes</button>
+  </div>
+
+  <div class="tarjeta">
+    <h2>Tarifa CATAC</h2>
+    <div id="tarifaInfo" class="info"></div>
+    <h3>Pegar una tabla a mano</h3>
+    <p class="suave">Una fila por línea: km; $/t. Se guarda en este celular y aparece en el selector de tarifa.</p>
+    <label for="tablaManualNombre">Nombre de la tabla</label>
+    <input id="tablaManualNombre" type="text" placeholder="Ej.: Tarifa provincia nov 2026">
+    <label for="tablaManual">Tabla</label>
+    <textarea id="tablaManual" rows="6" placeholder="10; 9637&#10;20; 12104&#10;30; 14616"></textarea>
+    <div class="botonera">
+      <button class="btn btn--prim" id="btnTablaManual">Usar esta tabla</button>
+      <button class="btn btn--sec" id="btnBorrarManual">Borrar tablas manuales</button>
+    </div>
+    <div id="tablaManualMsg" class="aviso" hidden></div>
+  </div>
+
+  <div class="tarjeta">
+    <h2>Tipo de cambio</h2>
+    <label class="switch"><input type="checkbox" id="dolarManualOn"><span>Usar un tipo de cambio escrito a mano</span></label>
+    <label for="dolarManual">$ por USD</label>
+    <input id="dolarManual" type="number" inputmode="decimal" step="0.01" placeholder="Ej.: 1450">
+    <div id="dolarHist" class="suave"></div>
+  </div>
+
+  <div class="tarjeta">
+    <h2>Distancias guardadas</h2>
+    <p class="suave" id="cacheInfo"></p>
+    <button class="btn btn--sec" id="btnBorrarCache">Borrar distancias guardadas</button>
+  </div>
+</section>
+</main>
+
+<div class="modal" id="modalCampos" hidden>
+  <div class="modal__caja">
+    <div class="modal__cab"><h2>Elegí un campo</h2><button class="btn btn--texto" data-cerrar>Cerrar</button></div>
+    <input id="modalBuscar" type="search" placeholder="Buscá por campo o productor" autocomplete="off">
+    <div id="modalLista" class="lista"></div>
+  </div>
+</div>
+
+<div class="trama" aria-hidden="true"></div>
+<footer class="pie">
+  <span class="pie__claim">SUMANDO VALOR AL AGRO</span>
+  <img class="pie__logo" src="img/logo_dkgreen.png" alt="Fedea">
+</footer>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="js/config.js"></script>
+<script src="js/tarifa.js"></script>
+<script src="js/ubicacion.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

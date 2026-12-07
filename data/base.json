@@ -1,0 +1,23 @@
+{
+ "nota": "Datos iniciales. Se usan cuando la planilla no responde. Los datos vivos están en la planilla de Google.",
+ "plantas": [
+  {"id": "trenque-lauquen", "nombre": "Trenque Lauquen", "lat": -35.99655, "lon": -62.711598, "link": "https://maps.app.goo.gl/6mHaSwHDyCcUM4W38", "localidad": "Trenque Lauquen, Buenos Aires"},
+  {"id": "carlos-casares", "nombre": "Carlos Casares", "lat": -35.638503, "lon": -61.359276, "link": "https://maps.app.goo.gl/U8No52vqktz4ybwo7", "localidad": "Carlos Casares, Buenos Aires"},
+  {"id": "beruti", "nombre": "Beruti", "lat": -35.8564, "lon": -62.509907, "link": "https://maps.app.goo.gl/Ytiq4XhTELXvMM9s8", "localidad": "Beruti, Buenos Aires"},
+  {"id": "garre", "nombre": "Garré", "lat": -36.566957, "lon": -62.602032, "link": "https://maps.app.goo.gl/wBbQoSv1iZfwtG5G8", "localidad": "Garré, Buenos Aires"}
+ ],
+ "destinos": [
+  {"id": "bahia-blanca", "nombre": "Bahía Blanca (Ing. White)", "lat": -38.7845, "lon": -62.2655, "link": "", "localidad": "Ingeniero White, Buenos Aires"},
+  {"id": "rosario", "nombre": "Rosario (zona centro Gran Rosario)", "lat": -32.858, "lon": -60.703, "link": "", "localidad": "Granadero Baigorria, Santa Fe"}
+ ],
+ "contrafletes": [
+  {"planta": "trenque-lauquen", "destino": "bahia-blanca", "valor": 31, "moneda": "USD"},
+  {"planta": "trenque-lauquen", "destino": "rosario", "valor": 41, "moneda": "USD"},
+  {"planta": "beruti", "destino": "bahia-blanca", "valor": 31, "moneda": "USD"},
+  {"planta": "beruti", "destino": "rosario", "valor": 41, "moneda": "USD"},
+  {"planta": "garre", "destino": "bahia-blanca", "valor": 28, "moneda": "USD"},
+  {"planta": "garre", "destino": "rosario", "valor": 43, "moneda": "USD"},
+  {"planta": "carlos-casares", "destino": "bahia-blanca", "valor": 33, "moneda": "USD"},
+  {"planta": "carlos-casares", "destino": "rosario", "valor": 33, "moneda": "USD"}
+ ]
+}

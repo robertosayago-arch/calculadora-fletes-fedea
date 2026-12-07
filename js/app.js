@@ -226,7 +226,7 @@
   }
   function describirLugar(a, defecto) {
     if (!a) return defecto || '';
-    const loc = a.city || a.town || a.village || a.hamlet || a.municipality || a.county || a.suburb || '';
+    const loc = a.city || a.town || a.village || a.hamlet || a.municipality || a.county || a.suburb || a.state_district || '';
     const prov = (a.state || '').replace('Provincia de ', '');
     return [loc, prov].filter(Boolean).join(', ') || defecto || '';
   }

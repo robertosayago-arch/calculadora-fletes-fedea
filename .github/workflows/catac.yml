@@ -11,6 +11,9 @@ on:
       fecha:
         description: 'Fecha de vigencia AAAA-MM-DD (vacío = la lee del PDF)'
         required: false
+      hasta_km:
+        description: 'Usar solo hasta este km (vacío = toda la tabla)'
+        required: false
       solo_mostrar:
         description: 'Solo mostrar lo que lee, sin guardar'
         type: boolean
@@ -36,10 +39,12 @@ jobs:
           URL: ${{ inputs.url }}
           FECHA: ${{ inputs.fecha }}
           SOLO: ${{ inputs.solo_mostrar }}
+          HASTA: ${{ inputs.hasta_km }}
         run: |
           args=()
           [ -n "$URL" ] && args+=(--url "$URL")
           [ -n "$FECHA" ] && args+=(--fecha "$FECHA")
+          [ -n "$HASTA" ] && args+=(--hasta-km "$HASTA")
           [ "$SOLO" = "true" ] && args+=(--solo-mostrar)
           python3 scripts/catac.py "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Abrir issue si la tabla no pasó la validación

@@ -35,6 +35,9 @@ AUMENTO_MIN, AUMENTO_MAX = 0.0, 40.0
 
 def log(*a):
     print(*a, file=sys.stderr, flush=True)
+    os.makedirs(SALIDA, exist_ok=True)
+    with open(os.path.join(SALIDA, 'log.txt'), 'a', encoding='utf-8') as f:
+        print(*a, file=f)
 
 
 def http(url, binario=False):
@@ -229,13 +232,16 @@ def nombre_tabla(fecha_iso):
     return f'CATAC {mes} {d.year}'
 
 
-def procesar(url, fecha_pub, datos, solo_mostrar=False, fecha_forzada=None):
+def procesar(url, fecha_pub, datos, solo_mostrar=False, fecha_forzada=None, hasta_km=None):
     os.makedirs(SALIDA, exist_ok=True)
     log('Descargando', url)
     with tempfile.NamedTemporaryFile(suffix='.pdf', delete=False) as f:
         f.write(http(url, binario=True))
         pdf = f.name
     pares, metodo, texto, probs = extraer(pdf)
+    if hasta_km:
+        pares = [x for x in pares if x[0] <= hasta_km]
+        probs = problemas_basicos(pares)
     base = re.sub(r'[^A-Za-z0-9._-]', '_', url.rsplit('/', 1)[-1])
     with open(os.path.join(SALIDA, base + '.txt'), 'w', encoding='utf-8') as f:
         f.write(texto)
@@ -284,13 +290,14 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--url')
     ap.add_argument('--fecha', help='Fecha de vigencia AAAA-MM-DD (si no, se lee del PDF)')
+    ap.add_argument('--hasta-km', type=int, help='Usar solo hasta este km (para salvar errores del PDF en km altos)')
     ap.add_argument('--solo-mostrar', action='store_true')
     a = ap.parse_args()
     datos = cargar()
     conocidas = {t.get('fuente') for t in datos['tablas']} | {r['fuente'] for r in datos.get('revisadas', [])}
     resultados = []
     if a.url:
-        resultados.append(procesar(a.url, None, datos, a.solo_mostrar, a.fecha))
+        resultados.append(procesar(a.url, None, datos, a.solo_mostrar, a.fecha, a.hasta_km))
     else:
         candidatos = buscar_candidatos()
         log(f'{len(candidatos)} PDFs de tarifas encontrados en CATAC.')

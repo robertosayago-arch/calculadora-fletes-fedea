@@ -1,0 +1,19 @@
+No pude consultar las noticias de CATAC: HTTP Error 429: Too Many Requests
+15 PDFs de tarifas encontrados en CATAC.
+ - 2026-04-20 https://api.apicatac.com/wp-content/uploads/2026/04/TARIFA-REFERENCIA-CATAC-ABRIL-26.pdf
+ - 2026-04-12 https://api.apicatac.com/wp-content/uploads/2026/04/TARIFA-REFERENCIA-10-ABRIL-2026-1.pdf
+ - 2026-04-12 https://api.apicatac.com/wp-content/uploads/2026/04/TARIFA-REFERENCIA-10-ABRIL-2026.pdf
+ - 2026-02-12 https://api.apicatac.com/wp-content/uploads/2026/02/TARIFA-DE-REFERENCIA-ENERO-2026.pdf
+ - 2025-03-13 https://api.apicatac.com/wp-content/uploads/2025/03/2025-01-TARIFA-CEREALES-NACIONAL.pdf
+ - 2024-12-12 https://api.apicatac.com/wp-content/uploads/2024/12/CUADRO-TARIFARIO-ACCESO-NORTE-Y-OESTE-DIC-24.pdf
+ - 2024-11-22 https://api.apicatac.com/wp-content/uploads/2024/11/CUADRO-TARIFARIO-ACCESO-NORTE-Y-ACCESO-OESTE.pdf
+ - 2024-11-22 https://api.apicatac.com/wp-content/uploads/2024/11/CUADRO-TARIFARIO-CORREDOR-VIAL-N18.pdf
+ - 2024-10-11 https://api.apicatac.com/wp-content/uploads/2024/10/CUADRO-TARIFARIO-PEAJES-12-OCTUBRE.pdf
+ - 2024-09-14 https://api.apicatac.com/wp-content/uploads/2024/09/24-09-TARIFA-CEREALES-NACIONAL.pdf
+ - 2022-12-08 https://api.apicatac.com/wp-content/uploads/2022/12/22-11-TARIFA-REFERENCIA-PBA.pdf
+ - 2022-12-08 https://api.apicatac.com/wp-content/uploads/2022/12/22-07-TARIFA-REFERENCIA-PBA.pdf
+ - 2022-12-08 https://api.apicatac.com/wp-content/uploads/2022/12/22-04-TARIFA-REFERENCIA-PBA.pdf
+ - 2022-12-08 https://api.apicatac.com/wp-content/uploads/2022/12/22-02-TARIFA-REFERENCIA-PBA.pdf
+ - 2022-12-08 https://api.apicatac.com/wp-content/uploads/2022/12/21-06-TARIFA-REFERENCIA-PBA.pdf
+No hay cuadros nuevos.
+Resultado: ['sin cambios']

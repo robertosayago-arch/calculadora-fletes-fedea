@@ -314,10 +314,11 @@ def guardar(datos):
         f.write('\n')
 
 
-def nombre_tabla(fecha_iso):
+def nombre_tabla(fecha_iso, url=''):
     d = dt.date.fromisoformat(fecha_iso)
     mes = [k for k, v in MESES.items() if v == d.month and k != 'setiembre'][0]
-    return f'CATAC {mes} {d.year}'
+    provincia = ' provincia de Buenos Aires' if re.search(r'PBA|PROVINCIA|BUENOS', url.upper()) else ''
+    return f'CATAC{provincia} {mes} {d.year}'
 
 
 def procesar(url, fecha_pub, datos, solo_mostrar=False, fecha_forzada=None, hasta_km=None, forzar_ocr=False):
@@ -354,6 +355,10 @@ def procesar(url, fecha_pub, datos, solo_mostrar=False, fecha_forzada=None, hast
 
     revisadas = datos.setdefault('revisadas', [])
     hoy = dt.date.today().isoformat()
+    if any(t['fecha'] == fecha for t in datos['tablas']) and not fecha_forzada:
+        log(f'Ya hay una tabla del {fecha} en el historial: la tomo como copia y no la publico.')
+        revisadas.append({'fuente': url, 'revisado': hoy, 'estado': 'duplicada', 'motivo': [f'Ya hay una tabla del {fecha}']})
+        return 'duplicada'
     if probs:
         revisadas.append({'fuente': url, 'revisado': hoy, 'estado': 'rechazada', 'motivo': probs[:5]})
         cuerpo = [f'## No publiqué la tabla de CATAC: {url}', '',
@@ -365,7 +370,7 @@ def procesar(url, fecha_pub, datos, solo_mostrar=False, fecha_forzada=None, hast
             f.write('\n'.join(cuerpo))
         return 'rechazada'
     datos['tablas'] = [t for t in datos['tablas'] if t['id'] != fecha]
-    datos['tablas'].append({'id': fecha, 'fecha': fecha, 'nombre': nombre_tabla(fecha), 'fuente': url,
+    datos['tablas'].append({'id': fecha, 'fecha': fecha, 'nombre': nombre_tabla(fecha, url), 'fuente': url,
                             'origen': f'Extraída del PDF oficial ({metodo})', 'puntos': puntos})
     revisadas.append({'fuente': url, 'revisado': hoy, 'estado': 'publicada'})
     return 'publicada'

@@ -121,17 +121,84 @@ def texto_pdftotext(pdf):
         return ''
 
 
+def _agrupar(pos, gap=6):
+    g = []
+    for p in pos:
+        if g and p - g[-1][-1] <= gap:
+            g[-1].append(p)
+        else:
+            g.append([p])
+    return [sum(x) // len(x) for x in g]
+
+
+def _tesseract_tsv(img_path, extra):
+    r = subprocess.run(['tesseract', img_path, '-', '--psm', '6', *extra, 'tsv'], capture_output=True, text=True, timeout=300)
+    lineas = {}
+    for fila in r.stdout.splitlines()[1:]:
+        c = fila.split('\t')
+        if len(c) < 12 or not c[11].strip():
+            continue
+        clave = (c[2], c[3], c[4])
+        top, alto = int(c[7]), int(c[9])
+        l = lineas.setdefault(clave, {'y': top + alto / 2, 'txt': []})
+        l['txt'].append(c[11].strip())
+    return [(l['y'], ''.join(l['txt'])) for l in lineas.values()]
+
+
+def _ocr_grilla(png, d):
+    """OCR por columnas de la tabla: detecta la grilla, borra las líneas y lee
+    cada columna por separado. Empareja km y valor por la altura de la fila."""
+    import cv2  # noqa: PLC0415
+    gris = cv2.imread(png, 0)
+    b = (gris < 110).astype('uint8') * 255
+    H, W = b.shape
+    hor = cv2.morphologyEx(b, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_RECT, (W // 25, 1)))
+    ver = cv2.morphologyEx(b, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_RECT, (1, H // 25)))
+    ys = _agrupar([int(i) for i in (hor.sum(1) > 255 * W * 0.25).nonzero()[0]])
+    xs = _agrupar([int(i) for i in (ver.sum(0) > 255 * H * 0.25).nonzero()[0]])
+    if len(xs) < 3 or len(ys) < 5:
+        return None
+    limpia = 255 - cv2.subtract(b, cv2.bitwise_or(hor, ver))
+    columnas = []
+    for i in range(len(xs) - 1):
+        x0, x1 = xs[i] + 6, xs[i + 1] - 6
+        if x1 - x0 < 40:
+            continue
+        tira = limpia[max(ys[0] - 4, 0):ys[-1] + 4, x0:x1]
+        ruta = os.path.join(d, f'col{i}.png')
+        cv2.imwrite(ruta, cv2.copyMakeBorder(tira, 20, 20, 20, 20, cv2.BORDER_CONSTANT, value=255))
+        lineas = _tesseract_tsv(ruta, ['-c', 'tessedit_char_whitelist=0123456789.,'])
+        es_valor = sum(',' in t for _, t in lineas) > len(lineas) / 2
+        columnas.append((es_valor, lineas))
+    alto_fila = (ys[-1] - ys[0]) / max(len(ys) - 1, 1)
+    salida = []
+    for (v0, kms), (v1, vals) in zip(columnas, columnas[1:]):
+        if v0 or not v1:
+            continue
+        for y, km in kms:
+            cerca = min(vals, key=lambda x: abs(x[0] - y), default=None)
+            if cerca and abs(cerca[0] - y) < alto_fila / 2:
+                salida.append(f'{km} {cerca[1]}')
+    return '\n'.join(salida)
+
+
 def texto_ocr(pdf):
     with tempfile.TemporaryDirectory() as d:
-        subprocess.run(['pdftoppm', '-r', '300', '-gray', '-png', pdf, os.path.join(d, 'p')], check=True, timeout=600)
+        subprocess.run(['pdftoppm', '-r', '400', '-gray', '-png', pdf, os.path.join(d, 'p')], check=True, timeout=600)
         partes = []
         for f in sorted(os.listdir(d)):
-            if f.endswith('.png'):
-                r = subprocess.run(['tesseract', os.path.join(d, f), '-', '--psm', '6', '-l', 'spa+eng'],
-                                   capture_output=True, text=True, timeout=600)
-                if r.returncode != 0:
-                    r = subprocess.run(['tesseract', os.path.join(d, f), '-', '--psm', '6'], capture_output=True, text=True, timeout=600)
-                partes.append(r.stdout)
+            if not (f.startswith('p') and f.endswith('.png')):
+                continue
+            png = os.path.join(d, f)
+            texto = None
+            try:
+                texto = _ocr_grilla(png, d)
+            except Exception as e:  # noqa: BLE001
+                log('OCR por columnas falló:', e)
+            if not texto:
+                r = subprocess.run(['tesseract', png, '-', '--psm', '6'], capture_output=True, text=True, timeout=600)
+                texto = r.stdout
+            partes.append(texto)
         return '\n'.join(partes)
 
 

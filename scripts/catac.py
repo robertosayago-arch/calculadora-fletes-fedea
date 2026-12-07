@@ -131,23 +131,18 @@ def _agrupar(pos, gap=6):
     return [sum(x) // len(x) for x in g]
 
 
-def _tesseract_tsv(img_path, extra):
-    r = subprocess.run(['tesseract', img_path, '-', '--psm', '6', *extra, 'tsv'], capture_output=True, text=True, timeout=300)
-    lineas = {}
-    for fila in r.stdout.splitlines()[1:]:
-        c = fila.split('\t')
-        if len(c) < 12 or not c[11].strip():
-            continue
-        clave = (c[2], c[3], c[4])
-        top, alto = int(c[7]), int(c[9])
-        l = lineas.setdefault(clave, {'y': top + alto / 2, 'txt': []})
-        l['txt'].append(c[11].strip())
-    return [(l['y'], ''.join(l['txt'])) for l in lineas.values()]
+def _tesseract_celda(ruta):
+    r = subprocess.run(['tesseract', ruta, '-', '--psm', '7', '-c', 'tessedit_char_whitelist=0123456789.,'],
+                       capture_output=True, text=True, timeout=60)
+    return r.stdout.strip().replace(' ', '')
 
 
 def _ocr_grilla(png, d):
-    """OCR por columnas de la tabla: detecta la grilla, borra las líneas y lee
-    cada columna por separado. Empareja km y valor por la altura de la fila."""
+    """OCR celda por celda: detecta la grilla de la tabla, borra las líneas y lee
+    cada celda por separado. Los km se deducen de la posición de la fila
+    (son correlativos en cada columna), así un error de OCR en el km no corre la tabla."""
+    import collections  # noqa: PLC0415
+    from concurrent.futures import ThreadPoolExecutor  # noqa: PLC0415
     import cv2  # noqa: PLC0415
     gris = cv2.imread(png, 0)
     b = (gris < 110).astype('uint8') * 255
@@ -158,29 +153,42 @@ def _ocr_grilla(png, d):
     xs = _agrupar([int(i) for i in (ver.sum(0) > 255 * H * 0.25).nonzero()[0]])
     if len(xs) < 3 or len(ys) < 5:
         return None
-    limpia = 255 - cv2.subtract(b, cv2.bitwise_or(hor, ver))
-    alto_fila = (ys[-1] - ys[0]) / max(len(ys) - 1, 1)
-    y_ini, y_fin = max(int(ys[0] - alto_fila) - 4, 0), min(int(ys[-1] + alto_fila) + 4, H)
-    columnas = []
-    for i in range(len(xs) - 1):
-        x0, x1 = xs[i] + 6, xs[i + 1] - 6
-        if x1 - x0 < 40:
-            continue
-        tira = limpia[y_ini:y_fin, x0:x1]
-        ruta = os.path.join(d, f'col{i}.png')
-        cv2.imwrite(ruta, cv2.copyMakeBorder(tira, 20, 20, 20, 20, cv2.BORDER_CONSTANT, value=255))
-        lineas = _tesseract_tsv(ruta, ['-c', 'tessedit_char_whitelist=0123456789.,'])
-        es_valor = sum(',' in t for _, t in lineas) > len(lineas) / 2
-        columnas.append((es_valor, lineas))
+    limpia = cv2.subtract(b, cv2.bitwise_or(hor, ver))
+    alto = int(round((ys[-1] - ys[0]) / (len(ys) - 1)))
+    filas = [(max(ys[0] - alto, 0), ys[0])] + list(zip(ys, ys[1:])) + [(ys[-1], min(ys[-1] + alto, H))]
+    cols = [(xs[i], xs[i + 1]) for i in range(len(xs) - 1) if xs[i + 1] - xs[i] > 40]
+    trabajos = []
+    for ci, (x0, x1) in enumerate(cols):
+        for fi, (y0, y1) in enumerate(filas):
+            celda = limpia[y0 + 5:y1 - 4, x0 + 6:x1 - 6]
+            if celda.size == 0 or int(celda.sum()) // 255 < 30:
+                continue
+            ruta = os.path.join(d, f'c{ci}_{fi}.png')
+            img = 255 - celda
+            img = cv2.copyMakeBorder(img, 15, 15, 15, 15, cv2.BORDER_CONSTANT, value=255)
+            cv2.imwrite(ruta, img)
+            trabajos.append((ci, fi, ruta))
+    with ThreadPoolExecutor(max_workers=os.cpu_count() or 2) as ex:
+        textos = list(ex.map(lambda t: _tesseract_celda(t[2]), trabajos))
+    leido = collections.defaultdict(dict)
+    for (ci, fi, _), t in zip(trabajos, textos):
+        leido[ci][fi] = t
     salida = []
-    for (v0, kms), (v1, vals) in zip(columnas, columnas[1:]):
-        if v0 or not v1:
+    for ci in range(0, len(cols) - 1, 2):
+        kms, vals = leido.get(ci, {}), leido.get(ci + 1, {})
+        difs = collections.Counter()
+        for fi, t in kms.items():
+            t = t.replace('.', '').replace(',', '')
+            if t.isdigit():
+                difs[int(t) - fi] += 1
+        if not difs:
             continue
-        for y, km in kms:
-            cerca = min(vals, key=lambda x: abs(x[0] - y), default=None)
-            if cerca and abs(cerca[0] - y) < alto_fila / 2:
-                salida.append(f'{km} {cerca[1]}')
-    log(f'  {os.path.basename(png)}: {len(xs)} líneas verticales, {len(ys)} horizontales, {len(salida)} filas leídas')
+        base, votos = difs.most_common(1)[0]
+        if votos < max(3, len(kms) // 2):
+            continue
+        for fi, v in sorted(vals.items()):
+            salida.append(f'{base + fi} {v}')
+    log(f'  {os.path.basename(png)}: grilla {len(cols)} columnas x {len(filas)} filas, {len(salida)} valores leídos')
     if os.environ.get('CATAC_DEBUG'):
         os.makedirs(SALIDA, exist_ok=True)
         cv2.imwrite(os.path.join(SALIDA, os.path.basename(png) + '.jpg'), cv2.resize(gris, None, fx=0.4, fy=0.4), [cv2.IMWRITE_JPEG_QUALITY, 60])

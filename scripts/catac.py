@@ -150,16 +150,24 @@ def problemas_basicos(pares):
     return p
 
 
-def extraer(pdf):
-    """Devuelve (pares, metodo, texto, problemas)."""
+def extraer(pdf, hasta_km=None, forzar_ocr=False):
+    """Devuelve (pares, metodo, texto, problemas).
+    Usa el texto del PDF si se puede leer; si la fuente viene codificada
+    (casi no salen filas), pasa a OCR con tesseract."""
+    def filtrar(p):
+        return [x for x in p if x[0] <= hasta_km] if hasta_km else p
     texto = texto_pdftotext(pdf)
     pares, confl = pares_desde_texto(texto)
-    probs = problemas_basicos(pares)
-    if not probs and confl == 0:
-        return pares, 'texto del PDF', texto, []
-    log(f'Texto directo no sirve ({len(pares)} filas, {len(probs)} problemas). Paso a OCR.')
+    pares = filtrar(pares)
+    if len(pares) >= 50 and not forzar_ocr:
+        probs = problemas_basicos(pares)
+        if confl:
+            probs.append(f'{confl} km aparecen con dos valores distintos.')
+        return pares, 'texto del PDF', texto, probs
+    log(f'El texto del PDF no se puede leer ({len(pares)} filas). Paso a OCR.')
     texto_o = texto_ocr(pdf)
     pares_o, confl_o = pares_desde_texto(texto_o)
+    pares_o = filtrar(pares_o)
     probs_o = problemas_basicos(pares_o)
     if confl_o:
         probs_o.append(f'{confl_o} km aparecen con dos valores distintos.')
@@ -232,16 +240,13 @@ def nombre_tabla(fecha_iso):
     return f'CATAC {mes} {d.year}'
 
 
-def procesar(url, fecha_pub, datos, solo_mostrar=False, fecha_forzada=None, hasta_km=None):
+def procesar(url, fecha_pub, datos, solo_mostrar=False, fecha_forzada=None, hasta_km=None, forzar_ocr=False):
     os.makedirs(SALIDA, exist_ok=True)
     log('Descargando', url)
     with tempfile.NamedTemporaryFile(suffix='.pdf', delete=False) as f:
         f.write(http(url, binario=True))
         pdf = f.name
-    pares, metodo, texto, probs = extraer(pdf)
-    if hasta_km:
-        pares = [x for x in pares if x[0] <= hasta_km]
-        probs = problemas_basicos(pares)
+    pares, metodo, texto, probs = extraer(pdf, hasta_km, forzar_ocr)
     base = re.sub(r'[^A-Za-z0-9._-]', '_', url.rsplit('/', 1)[-1])
     with open(os.path.join(SALIDA, base + '.txt'), 'w', encoding='utf-8') as f:
         f.write(texto)
@@ -292,12 +297,13 @@ def main():
     ap.add_argument('--fecha', help='Fecha de vigencia AAAA-MM-DD (si no, se lee del PDF)')
     ap.add_argument('--hasta-km', type=int, help='Usar solo hasta este km (para salvar errores del PDF en km altos)')
     ap.add_argument('--solo-mostrar', action='store_true')
+    ap.add_argument('--forzar-ocr', action='store_true')
     a = ap.parse_args()
     datos = cargar()
     conocidas = {t.get('fuente') for t in datos['tablas']} | {r['fuente'] for r in datos.get('revisadas', [])}
     resultados = []
     if a.url:
-        resultados.append(procesar(a.url, None, datos, a.solo_mostrar, a.fecha, a.hasta_km))
+        resultados.append(procesar(a.url, None, datos, a.solo_mostrar, a.fecha, a.hasta_km, a.forzar_ocr))
     else:
         candidatos = buscar_candidatos()
         log(f'{len(candidatos)} PDFs de tarifas encontrados en CATAC.')
@@ -320,6 +326,8 @@ def main():
     if not a.solo_mostrar and resultados:
         guardar(datos)
     log('Resultado:', resultados or ['sin cambios'])
+    if 'error' in resultados:
+        sys.exit(1)
 
 
 if __name__ == '__main__':

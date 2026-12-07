@@ -18,6 +18,10 @@ on:
         description: 'Solo mostrar lo que lee, sin guardar'
         type: boolean
         default: false
+      forzar_ocr:
+        description: 'Leer con OCR aunque el texto del PDF se pueda leer (prueba)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -40,12 +44,16 @@ jobs:
           FECHA: ${{ inputs.fecha }}
           SOLO: ${{ inputs.solo_mostrar }}
           HASTA: ${{ inputs.hasta_km }}
+          OCR: ${{ inputs.forzar_ocr }}
+        shell: bash
         run: |
+          set -o pipefail
           args=()
           [ -n "$URL" ] && args+=(--url "$URL")
           [ -n "$FECHA" ] && args+=(--fecha "$FECHA")
           [ -n "$HASTA" ] && args+=(--hasta-km "$HASTA")
           [ "$SOLO" = "true" ] && args+=(--solo-mostrar)
+          [ "$OCR" = "true" ] && args+=(--forzar-ocr)
           python3 scripts/catac.py "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Abrir issue si la tabla no pasó la validación
         if: hashFiles('salida/issue.md') != ''

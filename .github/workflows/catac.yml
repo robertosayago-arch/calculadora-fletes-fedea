@@ -1,0 +1,72 @@
+name: Tarifa CATAC
+
+on:
+  schedule:
+    - cron: '0 12 * * 1'   # lunes 9:00 hora de Argentina
+  workflow_dispatch:
+    inputs:
+      url:
+        description: 'URL de un PDF puntual (vacío = buscar cuadros nuevos en CATAC)'
+        required: false
+      fecha:
+        description: 'Fecha de vigencia AAAA-MM-DD (vacío = la lee del PDF)'
+        required: false
+      solo_mostrar:
+        description: 'Solo mostrar lo que lee, sin guardar'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: datos
+  cancel-in-progress: false
+
+jobs:
+  tarifa:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar herramientas (pdftotext y OCR)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils tesseract-ocr tesseract-ocr-spa > /dev/null
+      - name: Buscar y procesar cuadro tarifario
+        env:
+          URL: ${{ inputs.url }}
+          FECHA: ${{ inputs.fecha }}
+          SOLO: ${{ inputs.solo_mostrar }}
+        run: |
+          args=()
+          [ -n "$URL" ] && args+=(--url "$URL")
+          [ -n "$FECHA" ] && args+=(--fecha "$FECHA")
+          [ "$SOLO" = "true" ] && args+=(--solo-mostrar)
+          python3 scripts/catac.py "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Abrir issue si la tabla no pasó la validación
+        if: hashFiles('salida/issue.md') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh issue create --title "Revisar tarifa CATAC ($(date +%d/%m/%Y))" --body-file salida/issue.md
+      - name: Guardar historial
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/tarifas.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Tarifa CATAC: actualización automática"
+            git pull --rebase -q && git push
+          fi
+      - name: Guardar lo leído en la rama revision
+        if: github.event_name == 'workflow_dispatch' && hashFiles('salida/*') != ''
+        run: |
+          cp -r salida /tmp/salida
+          git checkout -q --orphan revision-tmp
+          git rm -rq --cached . && git clean -fdqx -e /tmp
+          cp -r /tmp/salida/* .
+          git add -A && git commit -qm "Lectura CATAC $(date -u +%FT%TZ)"
+          git push -fq origin HEAD:revision
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('salida/*') != ''
+        with:
+          name: lectura-catac
+          path: salida/

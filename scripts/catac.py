@@ -159,18 +159,19 @@ def _ocr_grilla(png, d):
     if len(xs) < 3 or len(ys) < 5:
         return None
     limpia = 255 - cv2.subtract(b, cv2.bitwise_or(hor, ver))
+    alto_fila = (ys[-1] - ys[0]) / max(len(ys) - 1, 1)
+    y_ini, y_fin = max(int(ys[0] - alto_fila) - 4, 0), min(int(ys[-1] + alto_fila) + 4, H)
     columnas = []
     for i in range(len(xs) - 1):
         x0, x1 = xs[i] + 6, xs[i + 1] - 6
         if x1 - x0 < 40:
             continue
-        tira = limpia[max(ys[0] - 4, 0):ys[-1] + 4, x0:x1]
+        tira = limpia[y_ini:y_fin, x0:x1]
         ruta = os.path.join(d, f'col{i}.png')
         cv2.imwrite(ruta, cv2.copyMakeBorder(tira, 20, 20, 20, 20, cv2.BORDER_CONSTANT, value=255))
         lineas = _tesseract_tsv(ruta, ['-c', 'tessedit_char_whitelist=0123456789.,'])
         es_valor = sum(',' in t for _, t in lineas) > len(lineas) / 2
         columnas.append((es_valor, lineas))
-    alto_fila = (ys[-1] - ys[0]) / max(len(ys) - 1, 1)
     salida = []
     for (v0, kms), (v1, vals) in zip(columnas, columnas[1:]):
         if v0 or not v1:
@@ -179,6 +180,10 @@ def _ocr_grilla(png, d):
             cerca = min(vals, key=lambda x: abs(x[0] - y), default=None)
             if cerca and abs(cerca[0] - y) < alto_fila / 2:
                 salida.append(f'{km} {cerca[1]}')
+    log(f'  {os.path.basename(png)}: {len(xs)} líneas verticales, {len(ys)} horizontales, {len(salida)} filas leídas')
+    if os.environ.get('CATAC_DEBUG'):
+        os.makedirs(SALIDA, exist_ok=True)
+        cv2.imwrite(os.path.join(SALIDA, os.path.basename(png) + '.jpg'), cv2.resize(gris, None, fx=0.4, fy=0.4), [cv2.IMWRITE_JPEG_QUALITY, 60])
     return '\n'.join(salida)
 
 

@@ -2,12 +2,18 @@
  "fuente": "https://www.bna.com.ar/Personas",
  "tipo": "BNA divisa, comprador",
  "actual": {
-  "compra": 1619.0,
-  "venta": 1628.0,
-  "fecha": "2026-12-10",
-  "obtenido": "2026-12-10T15:28-03:00"
+  "compra": 1620.0,
+  "venta": 1629.0,
+  "fecha": "2026-12-11",
+  "obtenido": "2026-12-11T15:25-03:00"
  },
  "historial": [
+  {
+   "compra": 1620.0,
+   "venta": 1629.0,
+   "fecha": "2026-12-11",
+   "obtenido": "2026-12-11T15:25-03:00"
+  },
   {
    "compra": 1619.0,
    "venta": 1628.0,
